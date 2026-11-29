@@ -49,10 +49,10 @@ window.GY_CONFIG = {
     { id: 'eraser',label: 'Eraser',      icon: '✕', w: 0,  h: 0 }
   ],
   scenes: [
-    { id: 'tower',   label: '🏰 Tower Siege' },
-    { id: 'bridge',  label: '🌉 Bridge Test' },
-    { id: 'domino',  label: '🎲 Domino Run' },
-    { id: 'cannon',  label: '🚗 Cannon Car' }
+    { id: 'tower',   label: '🏰 Tower Siege', mission: 'Topple the tower!' },
+    { id: 'bridge',  label: '🌉 Bridge Test', mission: 'Build a bridge — roll the cart across!' },
+    { id: 'domino',  label: '🎲 Domino Run', mission: 'Knock every domino down!' },
+    { id: 'cannon',  label: '🚗 Cannon Car', mission: 'Launch the car off the ramp!' }
   ],
   tnt: { blastRadius: 260, blastForce: 0.09, debris: 26, smoke: 18 },
   particles: { max: 420 },

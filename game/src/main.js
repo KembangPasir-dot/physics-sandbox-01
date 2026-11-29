@@ -19,11 +19,29 @@
 
     const statusEl = $('status');
     const countEl = $('body-count');
+    const missionEl = $('mission-text');
+    const scoreEl = $('mission-score');
     function setStatus(msg) { statusEl.textContent = msg; }
+
+    // Mission banner: the visible goal for the current scene, plus a live
+    // score (blocks knocked over / dominoes toppled so far).
+    function setMission(id) {
+      const s = C.scenes.find((x) => x.id === id);
+      if (s && missionEl) missionEl.textContent = '🎯 MISSION: ' + s.mission;
+    }
+    function updateScore() {
+      if (!scoreEl) return;
+      let n = 0;
+      for (const b of M.Composite.allBodies(state.world)) {
+        const k = window.GY_PHYSICS.bodyKind(b);
+        if ((k === 'wood' || k === 'plank') && !b.isStatic && Math.abs(b.angle) > 0.6) n++;
+      }
+      scoreEl.textContent = '⭐ SCORE ' + n;
+    }
 
     // UI.
     window.GY_TOOLBAR.buildScenes(state, {
-      onScene: function (id, msg) { setStatus(msg); }
+      onScene: function (id, msg) { setStatus(msg); setMission(id); updateScore(); }
     });
     window.GY_TOOLBAR.buildToolbar(state, {
       onTool: function (toolId) {
@@ -69,10 +87,12 @@
 
     function updateCount() {
       countEl.textContent = window.GY_WORLD.countBodies(state) + ' parts';
+      updateScore();
     }
 
     // Default scene so the yard is never empty.
     setStatus(window.GY_SCENES.loadScene(state, 'tower'));
+    setMission('tower');
 
     // Deterministic screenshot staging.
     const q = window.GY_SHOTS.shotFromUrl();
@@ -82,6 +102,7 @@
       if (staged) {
         shotStaged = true;
         setStatus('Shot staged: ' + staged + ' (seed ' + q.seed + ')');
+        setMission(C.shots[staged].scene);
         updateCount();
       }
     }

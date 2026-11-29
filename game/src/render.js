@@ -8,6 +8,18 @@
   const C = window.GY_CONFIG;
   const P = window.GY_PHYSICS;
 
+  // Saturated wood-block palette: [fill, dark edge]. Cycled by body id so
+  // every pile reads colourful but stays deterministic run to run.
+  const WOOD_COLORS = [
+    ['#c98a3d', '#8a5a2b'], // classic wood orange
+    ['#d0533f', '#8a2f22'], // brick red
+    ['#3f8fd0', '#245a86'], // steel blue
+    ['#43a85a', '#2a6b39'], // leaf green
+    ['#8a5fd0', '#553a86'], // violet
+    ['#d05f8a', '#863a58'], // pink
+    ['#2fa8a0', '#1d6b66']  // teal
+  ];
+
   function drawBody(ctx, body) {
     const kind = P.bodyKind(body);
     const pos = body.position;
@@ -71,21 +83,32 @@
       ctx.fillStyle = col.rope;
       ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
     } else {
-      // wood / plank / default box
+      // wood / plank / default box. Wood blocks cycle a saturated palette
+      // (deterministic by body id) so a pile never reads as one orange mass;
+      // planks stay golden with a light/dark alternate.
       const w = body.bounds.max.x - body.bounds.min.x;
       const h = body.bounds.max.y - body.bounds.min.y;
       const isPlank = kind === 'plank';
-      ctx.fillStyle = isPlank ? col.plank : col.wood;
+      let fill, dark;
+      if (isPlank) {
+        const tones = [['#d9a441', '#8a5a2b'], ['#e8b64c', '#8a5a2b']];
+        const t = tones[((body.id % 2) + 2) % 2];
+        fill = t[0]; dark = t[1];
+      } else {
+        const t = WOOD_COLORS[((body.id % WOOD_COLORS.length) + WOOD_COLORS.length) % WOOD_COLORS.length];
+        fill = t[0]; dark = t[1];
+      }
+      ctx.fillStyle = fill;
       ctx.fillRect(-w / 2, -h / 2, w, h);
-      ctx.strokeStyle = col.woodDark; ctx.lineWidth = 2;
+      ctx.strokeStyle = dark; ctx.lineWidth = 2;
       ctx.strokeRect(-w / 2, -h / 2, w, h);
-      ctx.strokeStyle = 'rgba(138,90,43,0.8)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(0,0,0,0.30)'; ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(-w / 2 + 4, 0); ctx.lineTo(w / 2 - 4, 0);
       ctx.stroke();
       // Corner bolts for chunky blocks.
       if (!isPlank) {
-        ctx.fillStyle = col.woodDark;
+        ctx.fillStyle = dark;
         for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
           ctx.beginPath(); ctx.arc(sx * (w / 2 - 7), sy * (h / 2 - 7), 3, 0, Math.PI * 2); ctx.fill();
         }
@@ -118,7 +141,7 @@
       }
     }
     // Back wall stripes.
-    ctx.fillStyle = 'rgba(255,255,255,0.02)';
+    ctx.fillStyle = 'rgba(255,255,255,0.045)';
     for (let x = 0; x < W; x += 120) ctx.fillRect(x, 0, 60, gy);
   }
 
@@ -213,11 +236,11 @@
     const col = C.colors;
     const Wd = C.canvas.width;
     const Ht = C.canvas.height;
-    // Sky.
+    // Sky — bright dusk blue so the yard reads light, not a dark void.
     const sky = ctx.createLinearGradient(0, 0, 0, Ht);
-    sky.addColorStop(0, '#1a2140');
-    sky.addColorStop(0.7, '#2a2f55');
-    sky.addColorStop(1, col.background);
+    sky.addColorStop(0, '#2e3a6e');
+    sky.addColorStop(0.7, '#4b568f');
+    sky.addColorStop(1, '#232a4a');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, Wd, Ht);
     // Stars / dust dots.
@@ -227,8 +250,8 @@
       const y = (i * 97) % 300;
       ctx.fillRect(x, y, 2, 2);
     }
-    // Distant skyline silhouettes.
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    // Distant skyline silhouettes (kept light so they read as backdrop).
+    ctx.fillStyle = 'rgba(10,14,34,0.28)';
     for (let i = 0; i < 12; i++) {
       const x = i * 110 + 20;
       const h = 60 + ((i * 53) % 90);

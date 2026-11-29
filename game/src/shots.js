@@ -38,6 +38,20 @@
       window.GY_SCENES.loadScene(state, spec.scene);
 
       if (name === 'collapse') {
+        // Second, smaller pyramid on the left so the left half of the
+        // frame isn't empty dark sky, plus one TNT at its foot.
+        const gy = C.groundY;
+        const lx = 200;
+        for (let r = 0; r < 3; r++) {
+          const n = 3 - r;
+          const y = gy - 32 - r * 64;
+          for (let i = 0; i < n; i++) {
+            const b = P.spawnBody(state.engine, 'wood', lx + (i - (n - 1) / 2) * 66, y, { w: 62, h: 62 });
+            W.addBody(state, b);
+          }
+        }
+        const lt = P.spawnBody(state.engine, 'tnt', lx + 110, gy - 26, { w: 52, h: 52 });
+        W.addBody(state, lt);
         // Knock the tower: shove the wrecking ball into it, then step.
         const bodies = window.Matter.Composite.allBodies(state.world);
         const ball = bodies.find((b) => P.bodyKind(b) === 'steel' && b.circleRadius >= 44);
@@ -53,6 +67,19 @@
           advance(state, 12);
         }
       } else if (name === 'motion') {
+        // Upper gallery: a long steel beam high up with a second row of
+        // dominoes standing on it (plus a steel ball at its left end), so
+        // the top half of the frame isn't empty dark sky.
+        const M2 = window.Matter;
+        const beam = M2.Bodies.rectangle(640, 350, 1000, 20, { isStatic: true, friction: 0.5, label: 'gy-platform' });
+        M2.Composite.add(state.world, beam);
+        state.scenery.push(beam);
+        for (let i = 0; i < 12; i++) {
+          const d = P.spawnBody(state.engine, 'plank', 190 + i * 82, 296, { w: 16, h: 88, angle: 0.02 });
+          W.addBody(state, d);
+        }
+        const ub = P.spawnBody(state.engine, 'steel', 150, 308, { w: 64, h: 64 });
+        W.addBody(state, ub);
         advance(state, spec.steps);
       } else if (name === 'build') {
         // Tall tower under construction over the gap: two wood columns,
@@ -89,6 +116,17 @@
         W.addBody(state, s2);
         const b2 = P.spawnBody(state.engine, 'steel', 900, gy - 60, { w: 56, h: 56 });
         W.addBody(state, b2);
+        // Fill the empty top corners: a 4-high block column on the far
+        // left slab (clear of the steel ball at x=120) and a 3-high
+        // mini-tower on the right slab.
+        for (let i = 0; i < 4; i++) {
+          const b = P.spawnBody(state.engine, 'wood', 52, gy - 32 - i * 64, { w: 62, h: 62 });
+          W.addBody(state, b);
+        }
+        for (let i = 0; i < 3; i++) {
+          const b = P.spawnBody(state.engine, 'wood', 1140, gy - 32 - i * 64, { w: 62, h: 62 });
+          W.addBody(state, b);
+        }
         // Selected plank just above the tower top, tilted: selection outline
         // + rotate handle land in the upper frame (~y=110-150).
         const sel = P.spawnBody(state.engine, 'plank', 640, 138, { w: 150, h: 18, angle: 0.12 });
@@ -130,6 +168,33 @@
           length: 10, stiffness: 0.9
         });
         M.Composite.add(state.world, [c1, c2]);
+        // Fill the empty upper-left with yard furniture, like the tower
+        // scene's crane: a static arm + a steel ball hanging on a chain.
+        // (A block stack on the platform itself is impossible — the car
+        // spawns there and the overlap knocked it into a 45° tumble.)
+        const arm = M.Bodies.rectangle(150, 120, 300, 18, { isStatic: true, label: 'gy-crane' });
+        M.Composite.add(state.world, arm);
+        state.scenery.push(arm);
+        // Ball hangs near the arm's LEFT end (x=80): the car's launch
+        // corridor sweeps up-right from x=120, so a ball at x=150 gets
+        // clipped by the car's top-left corner on step ~3 and knocks the
+        // car into a tumble. At x=80 it clears the body and wheel 1.
+        const anchor = M.Bodies.circle(80, 130, 6, { isStatic: true, label: 'gy-anchor' });
+        M.Composite.add(state.world, anchor);
+        const hangBall = P.spawnBody(state.engine, 'steel', 80, 260, { w: 90, h: 90 });
+        W.addBody(state, hangBall);
+        P.linkBodies(state.engine, anchor, hangBall, 130, 1);
+        // A 2-high stack on the ground mid-frame. It sits at x=520, NOT
+        // x=700: the car's bottom corner dips to ~y=430 as it flies over
+        // x=700, so a stack there gets clipped, spins the car to 180 deg
+        // and bounces it back left (probe: body angle 22.02 rad, av 0.508,
+        // vx -14 at step 66). At x=520 the car is still rising, ~120 px
+        // clear of the stack top.
+        const gy2 = C.groundY;
+        for (let i = 0; i < 2; i++) {
+          const b = P.spawnBody(state.engine, 'wood', 520, gy2 - 32 - i * 64, { w: 62, h: 62 });
+          W.addBody(state, b);
+        }
         // Strong up-right launch: ~y 200-300 at step 66. A touch of
         // counter-spin keeps the body near level instead of tumbling.
         M.Body.setVelocity(body, { x: 11, y: -11 });
