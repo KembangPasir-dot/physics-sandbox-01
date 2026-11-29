@@ -1,0 +1,1 @@
+{"description":"GRAVITY YARD — a 2D physics sandbox game for the make.fun best-physics-sandbox-game contest","name":"gravity-yard","private":true,"scripts":{"bundle":"node main.ts","serve":"node serve.ts 4173"},"type":"module","version":"1.0.0"}

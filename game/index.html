@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRAVITY YARD — 2D Physics Sandbox</title>
+<style>
+  :root {
+    --gold: #f2b705;
+    --orange: #ff5d3b;
+    --panel: #1d2440;
+    --panel2: #141a2e;
+    --edge: #f2b705;
+    --text: #f5f0e1;
+    --muted: #9aa3c0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0c1020;
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    width: 1280px;
+    max-width: 100vw;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 10px 12px 6px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-shadow: 0 3px 0 #7a5c00, 0 6px 14px rgba(0,0,0,0.6);
+    line-height: 1;
+  }
+  h1 span { color: var(--orange); }
+  .tagline {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .tagline b { color: var(--gold); }
+  #scenes {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px solid var(--edge);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    transition: transform 0.05s, background 0.1s;
+  }
+  button:hover { background: #2a3358; }
+  button:active { transform: translateY(1px); }
+  button.on { background: var(--gold); color: #1a1405; }
+  .scene-btn { border-color: var(--orange); }
+  .scene-btn:hover { background: #3a2430; }
+  #stage {
+    width: 1280px;
+    max-width: 100vw;
+    position: relative;
+    border: 3px solid var(--edge);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+  }
+  #game { display: block; width: 100%; height: auto; background: #141a2e; }
+  #hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .pill {
+    background: rgba(20,26,46,0.85);
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    font-weight: 800;
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  #controls {
+    width: 1280px;
+    max-width: 100vw;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 4px 0;
+    flex-wrap: wrap;
+  }
+  #controls .sep { width: 2px; height: 28px; background: #333c5e; margin: 0 4px; }
+  #gravity { accent-color: var(--gold); width: 160px; }
+  #gravity-label { font-weight: 700; font-size: 13px; color: var(--gold); min-width: 110px; }
+  #toolbar {
+    width: 1280px;
+    max-width: 100vw;
+    display: flex;
+    gap: 8px;
+    padding: 10px 4px 4px;
+    flex-wrap: wrap;
+  }
+  .tool-btn { font-size: 15px; padding: 10px 14px; }
+  .tool-btn.active { background: var(--gold); color: #1a1405; border-color: #fff2b0; }
+  #statusbar {
+    width: 1280px;
+    max-width: 100vw;
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 6px 14px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #status { color: var(--text); }
+  footer {
+    color: #565e7a;
+    font-size: 12px;
+    padding-bottom: 16px;
+    text-align: center;
+  }
+  footer b { color: var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <h1>GRAVITY <span>YARD</span></h1>
+  <div class="tagline">Build it. Break it. <b>Blow it up.</b> A 2D physics sandbox.</div>
+  <div id="scenes" aria-label="Preset scenes"></div>
+</header>
+
+<div id="stage">
+  <canvas id="game" width="1280" height="620"></canvas>
+  <div id="hud">
+    <span class="pill" id="body-count">0 parts</span>
+    <span class="pill">🖱 drag to move · ↻ handle to rotate · wheel to resize</span>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btn-play">⏸ Pause</button>
+  <button id="btn-slow">🐢 Slow-mo</button>
+  <button id="btn-flip">⇅ Flip Gravity</button>
+  <span class="sep"></span>
+  <label for="gravity" id="gravity-label">Gravity 1.00×</label>
+  <input type="range" id="gravity" min="-2" max="2" step="0.05" value="1">
+  <span class="sep"></span>
+  <button id="btn-undo">↩ Undo</button>
+  <button id="btn-clear">🗑 Clear Yard</button>
+  <button id="btn-sound">🔊 Sound: ON</button>
+</div>
+
+<div id="toolbar" aria-label="Spawn toolbar"></div>
+
+<div id="statusbar">
+  <span id="status">Loading the yard…</span>
+  <span>Double-click TNT to detonate · Eraser on TNT also detonates</span>
+</div>
+
+<footer>
+  <b>GRAVITY YARD</b> — an original physics sandbox built for the make.fun best-physics-sandbox-game contest.
+  Physics: matter-js 0.20.0 (vendored). Sounds: synthesized WebAudio. No network requests.
+</footer>
+
+<script src="vendor/matter.min.js"></script>
+<script src="src/config.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/world.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/scenes.js"></script>
+<script src="src/tools.js"></script>
+<script src="src/render.js"></script>
+<script src="src/toolbar.js"></script>
+<script src="src/shots.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
