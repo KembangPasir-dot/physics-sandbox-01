@@ -55,21 +55,87 @@
       } else if (name === 'motion') {
         advance(state, spec.steps);
       } else if (name === 'build') {
-        // Fresh construction over the gap: a plank bridge + a couple of blocks.
+        // Tall tower under construction over the gap: two wood columns,
+        // 5 stories high, plank floors between stories, bridge + cart +
+        // steel ball below. The selected plank floats just above the top
+        // so its rotate handle shows in the upper frame. Frozen after 2
+        // steps so the stack stays standing.
         const gy = C.groundY;
+        // The existing bridge deck: 5 planks spanning the gap (top y=537).
         for (let i = 0; i < 5; i++) {
           const b = P.spawnBody(state.engine, 'plank', 500 + i * 68, gy - 14, { w: 150, h: 18, angle: 0 });
           W.addBody(state, b);
         }
-        const b1 = P.spawnBody(state.engine, 'wood', 640, gy - 70, { w: 62, h: 62 });
-        W.addBody(state, b1);
+        // Tower: two 62-wide wood columns at x=608 and x=672. Base row
+        // rests on the bridge deck (center y=506); each story is a block
+        // row (62) + a plank floor (18) = 80 tall. 5 stories -> top y=155.
+        const colX = [608, 672];
+        let topY = 506;
+        for (let s = 0; s < 5; s++) {
+          for (const x of colX) {
+            const b = P.spawnBody(state.engine, 'wood', x, topY, { w: 62, h: 62 });
+            W.addBody(state, b);
+          }
+          if (s < 4) {
+            const f = P.spawnBody(state.engine, 'plank', 640, topY - 40, { w: 170, h: 18, angle: 0 });
+            W.addBody(state, f);
+          }
+          topY -= 80;
+        }
+        // Small stack on the right slab for balance.
+        const s1 = P.spawnBody(state.engine, 'wood', 1000, gy - 32, { w: 62, h: 62 });
+        W.addBody(state, s1);
+        const s2 = P.spawnBody(state.engine, 'wood', 1000, gy - 96, { w: 62, h: 62 });
+        W.addBody(state, s2);
         const b2 = P.spawnBody(state.engine, 'steel', 900, gy - 60, { w: 56, h: 56 });
         W.addBody(state, b2);
-        const sel = P.spawnBody(state.engine, 'plank', 640, gy - 130, { w: 150, h: 18, angle: 0.15 });
+        // Selected plank just above the tower top, tilted: selection outline
+        // + rotate handle land in the upper frame (~y=110-150).
+        const sel = P.spawnBody(state.engine, 'plank', 640, 138, { w: 150, h: 18, angle: 0.12 });
         W.addBody(state, sel);
         state.selected = sel; // show the selection outline + rotate handle
         advance(state, 2);
       } else if (name === 'vehicle') {
+        // Swap the scene car for a bigger one and launch it hard up-right
+        // so at step 66 it is still mid-flight, big and high in frame.
+        // (Scene launch speed is game logic and stays untouched in scenes.js.)
+        const M = window.Matter;
+        const bodies = M.Composite.allBodies(state.world);
+        const carParts = bodies.filter((b) =>
+          P.bodyKind(b) === 'wheel' ||
+          (P.bodyKind(b) === 'wood' && b.position.x < 500));
+        for (const c of M.Composite.allConstraints(state.world)) {
+          if (carParts.includes(c.bodyA) || carParts.includes(c.bodyB)) {
+            M.Composite.remove(state.world, c);
+          }
+        }
+        for (const b of carParts) W.removeBody(state, b);
+        // Bigger car: 280x72 body, 96-dia wheels, wheels resting on the
+        // platform top (y=420).
+        const gy = C.groundY;
+        const body = P.spawnBody(state.engine, 'wood', 260, gy - 202, { w: 280, h: 72 });
+        W.addBody(state, body);
+        const w1 = P.spawnBody(state.engine, 'wheel', 150, gy - 188, { w: 96, h: 96 });
+        W.addBody(state, w1);
+        const w2 = P.spawnBody(state.engine, 'wheel', 370, gy - 188, { w: 96, h: 96 });
+        W.addBody(state, w2);
+        // Pin each wheel under the body's own end (not its centre — the
+        // default link anchor — or the wheels bunch in the middle).
+        const c1 = M.Constraint.create({
+          bodyA: body, pointA: { x: -110, y: 14 }, bodyB: w1,
+          length: 10, stiffness: 0.9
+        });
+        const c2 = M.Constraint.create({
+          bodyA: body, pointA: { x: 110, y: 14 }, bodyB: w2,
+          length: 10, stiffness: 0.9
+        });
+        M.Composite.add(state.world, [c1, c2]);
+        // Strong up-right launch: ~y 200-300 at step 66. A touch of
+        // counter-spin keeps the body near level instead of tumbling.
+        M.Body.setVelocity(body, { x: 11, y: -11 });
+        M.Body.setVelocity(w1, { x: 11, y: -11 });
+        M.Body.setVelocity(w2, { x: 11, y: -11 });
+        M.Body.setAngularVelocity(body, -0.007);
         advance(state, spec.steps);
       }
     } finally {
